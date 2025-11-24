@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Dashboard - Chat Experiment Platform</title>
+      <style>
+      :root { --bg:#f7f9fc; --card:#ffffff; --text:#0f172a; --muted:#6b7280; --accent:#6366f1; --border:#e5e7eb; }
+      * { box-sizing: border-box; }
+      body {
+        margin:0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        color: var(--text);
+        background: radial-gradient(1200px 800px at 10% -10%, #e9eefb 0%, transparent 60%),
+                    radial-gradient(1000px 700px at 110% -20%, #e6fbff 0%, transparent 60%),
+                    var(--bg);
+      }
+      header {
+        padding: 16px 24px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border-bottom:1px solid var(--border);
+        display:flex; justify-content:space-between; align-items:center;
+      }
+      main { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
+      .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+      h1 { margin:0; font-size: 20px; }
+      h2 { margin:0 0 12px; font-size: 18px; }
+      p { color: var(--muted); }
+      button, a.btn { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid transparent; background:var(--accent); color:white; font-weight:600; cursor:pointer; text-decoration:none; transition: background-color .2s; }
+      button:hover, a.btn:hover { background-color: #4f46e5; }
+      button.ghost, a.btn.ghost { background:transparent; border-color: var(--border); color: var(--muted); }
+      button.ghost:hover, a.btn.ghost:hover { background-color: #f1f5f9; border-color: #d1d5db; color: var(--text); }
+      .muted { color: var(--muted); font-size: 13px; }
+      code { background:#f1f5f9; border:1px solid var(--border); padding:2px 6px; border-radius:6px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+      th { color: var(--muted); font-weight: 500; }
+      /* Highlight rows missing a Prolific draft */
+      tr.prolific-no-draft { background-color: #fff7ed; }
+      .pill { display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid var(--border); font-size: 12px; }
+      .pill-warn { background:#fff7ed; color:#9a3412; border-color:#fdba74; }
+      input, textarea, select { width:100%; padding:8px; border-radius:8px; border:1px solid #e5e7eb; background:#ffffff; color:#0f172a; caret-color:#0f172a; }
+      input[type="checkbox"] { width: auto; }
+      input::placeholder, textarea::placeholder { color:#94a3b8; }
+      input:focus, textarea:focus { outline:none; border-color:#c7d2fe; box-shadow:0 0 0 3px #eef2ff; }
+      label { display:block; margin:8px 0 6px; color: var(--muted); font-size: 13px; }
+      .modal-mask { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; overflow:auto; z-index: 100; }
+      .modal-content { width:95%; max-width:520px; max-height:90vh; overflow:auto; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+      .grid-2 { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .study-title-link {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .study-title-link:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Admin Dashboard</h1>
+      <div>
+        <span class="muted" id="user-email"></span>
+        <button id="logout-btn" class="btn ghost" style="margin-left:12px;">Logout</button>
+      </div>
+    </header>
+    <main>
+      <section class="card">
+        <h2>Studies Overview</h2>
+        <div style="margin:8px 0 12px;">
+          <button id="open-create-btn">Create New Study</button>
+          <a class="btn ghost" href="/db-health.html" style="margin-left:8px;">DB Health</a>
+        </div>
+        <div id="studies-list-container"></div>
+      </section>
+
+      <section class="card">
+        <h2>Management</h2>
+        <p class="muted">Manage submissions and test data.</p>
+        <div style="display:flex; gap: 8px;">
+          <a class="btn ghost" href="#">Review Submissions</a>
+          <a class="btn ghost" href="#">Testing Tools</a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Create Study Modal -->
+    <div id="modal-mask" class="modal-mask">
+      <div class="modal-content">
+        <h2>Create New Study</h2>
+        <form id="create-study-form">
+          <div style="display:grid;grid-template-columns:1fr;gap:10px;">
+            <label>Study Subject (Title) <input id="f_title" required /></label>
+            <label>Description <textarea id="f_desc" rows="3" required></textarea></label>
+            <div class="grid-2">
+              <label># of Participants <input id="f_capacity" type="number" min="2" value="10" required /></label>
+              <label>Reward (in Cents) <input id="f_reward_cents" type="number" min="1" value="150" required /></label>
+            </div>
+            <div class="grid-2">
+              <label>AI Participation (%) <input id="f_ai_percent" type="number" min="0" max="100" value="20" required /></label>
+              <label>AI Reply Latency (s) <input id="f_ai_latency" type="number" min="0" value="5" required /></label>
+            </div>
+            <div>
+              <label>Estimated completion time (minutes) <input id="f_est_comp_mins" type="number" min="1" value="10" required /></label>
+            </div>
+            <details>
+              <summary style="cursor:pointer">Prolific Filters (optional, JSON)</summary>
+              <label>Filters JSON
+                <textarea id="f_prolific_filters" rows="6" placeholder='{"and": [{"attribute": "sex", "operator":"in", "values":["female"]}]}'></textarea>
+              </label>
+              <p class="muted">See Prolific Filters API. Paste a valid JSON object. Leave empty for no filters.</p>
+            </details>
+            <label><input id="f_is_testing" type="checkbox"/> Mark as a Test Study</label>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" id="create-close-btn" class="btn ghost">Close</button>
+            <button type="submit" id="create-do-btn" class="btn">Create</button>
+          </div>
+          <div id="create-msg" class="muted" style="margin-top:8px; text-align: right;"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Study Detail Modal -->
+    <div id="detail-modal-mask" class="modal-mask">
+      <div class="modal-content">
+        <h2 id="detail-title">Study Details</h2>
+        <div id="detail-content"></div>
+        <div id="detail-actions" style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+          <!-- Action buttons will be injected here -->
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" id="detail-close-btn" class="btn ghost">Close</button>
+        </div>
+        <div id="detail-msg" class="muted" style="margin-top:8px; text-align: right;"></div>
+      </div>
+    </div>
+
+
+    <script src="/api.js"></script>
+    <script>
+      (function(){
+        // --- Authentication Check ---
+        if (!localStorage.getItem('access_token')) {
+          window.location.href = '/admin';
+          return;
+        }
+
+        // --- DOM Elements ---
+        const listContainerEl = document.getElementById('studies-list-container');
+        const userEmailEl = document.getElementById('user-email');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        function fmt(x){ if(!x) return ''; try{ return new Date(x).toLocaleString(); }catch{return String(x);} }
+
+        // --- Data Loading ---
+        async function loadStudies(){
+          if (listContainerEl) listContainerEl.innerHTML = '<p class="muted">Loading studies...</p>';
+          try {
+            // Fetch both local studies and studies from Prolific in parallel
+            const [localStudies, prolificData] = await Promise.all([
+              api.get('/api/sessions'),
+              api.get('/api/prolific-studies')
+            ]);
+
+            const prolificStudies = prolificData.studies || [];
+
+            if (!Array.isArray(localStudies) && !Array.isArray(prolificStudies)) {
+              if (listContainerEl) listContainerEl.innerHTML = '<p class="muted">No studies found.</p>';
+              return;
+            }
+
+            // Combine and render studies
+            const allStudies = [...localStudies, ...prolificStudies];
+            const uniqueStudies = Array.from(new Map(allStudies.map(s => [s.id, s])).values());
+
+            const rows = uniqueStudies.map(s => {
+              const hasDraft = !!s.prolific_draft_id;
+              const draftCell = hasDraft
+                ? 'Yes'
+                : `<span class="pill pill-warn" title="Not created on Prolific yet">No</span>`;
+              const isProlificDraft = s.status === 'UNPUBLISHED' || (s.prolific_draft_id && s.status === 'draft');
+              const actions = [
+                `<button class="btn ghost action-view" data-study-id="${s.id}">View</button>`,
+                `<button class="btn ghost action-delete" data-study-id="${s.id}">Delete</button>`,
+                isProlificDraft ? `<button class="btn action-publish" data-study-id="${s.id}">Publish</button>` : ''
+              ].filter(Boolean).join(' ');
+              return `
+              <tr class="${hasDraft ? '' : 'prolific-no-draft'}" ${hasDraft ? '' : 'title="Not created on Prolific yet"'}>
+                <td><a class="study-title-link" data-study-id="${s.id}">${s.title || s.name || s.id}</a></td>
+                <td>${s.status || 'DRAFT'}</td>
+                <td>${s.capacity || s.total_available_places || 'N/A'}</td>
+                <td>${s.ai_participation_percent !== undefined ? s.ai_participation_percent + '%' : 'N/A'}</td>
+                <td>${draftCell}</td>
+                <td>${fmt(s.created_at || s.submitted_at)}</td>
+                <td>${actions}</td>
+              </tr>`;
+            }).join('');
+
+            if (listContainerEl) listContainerEl.innerHTML = `
+              <table>
+                <thead><tr><th>Title</th><th>Status</th><th>Capacity</th><th>AI %</th><th>Has Prolific Draft</th><th>Created</th><th>Actions</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>`;
+
+            // Add click listeners to table rows
+            document.querySelectorAll('.study-title-link').forEach(link => {
+              link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const studyId = link.dataset.studyId;
+                const study = uniqueStudies.find(s => s.id === studyId);
+                if (study) {
+                  showStudyDetails(study);
+                }
+              });
+            });
+
+            // Inline actions
+            document.querySelectorAll('.action-view').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const studyId = (btn && btn.dataset ? btn.dataset.studyId : undefined);
+                const study = uniqueStudies.find(s => s.id === studyId);
+                if (study) showStudyDetails(study);
+              });
+            });
+            document.querySelectorAll('.action-delete').forEach(btn => {
+              btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const studyId = (btn && btn.dataset ? btn.dataset.studyId : undefined);
+                if (!studyId) return;
+                if (!confirm('Delete this local study? This action cannot be undone.')) return;
+                if (btn && btn.setAttribute) btn.setAttribute('disabled', 'true');
+                try {
+                  await api.request('DELETE', `/api/sessions/${studyId}`);
+                  alert('Local study deleted.');
+                  loadStudies();
+                } catch (err) {
+                  alert(`Delete failed: ${err.message || err}`);
+                } finally {
+                  if (btn && btn.removeAttribute) btn.removeAttribute('disabled');
+                }
+              });
+            });
+            document.querySelectorAll('.action-publish').forEach(btn => {
+              btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const studyId = (btn && btn.dataset ? btn.dataset.studyId : undefined);
+                const study = uniqueStudies.find(s => s.id === studyId);
+                const draftId = study && (study.prolific_draft_id || null);
+                if (!draftId) { alert('Draft ID not found for this study.'); return; }
+                if (btn && btn.setAttribute) btn.setAttribute('disabled', 'true');
+                try {
+                  await api.post(`/api/prolific-studies/${draftId}/publish`);
+                  alert('Study published successfully on Prolific.');
+                  loadStudies();
+                } catch (err) {
+                  alert(`Publish failed: ${err.message || err}`);
+                } finally {
+                  if (btn && btn.removeAttribute) btn.removeAttribute('disabled');
+                }
+              });
+            });
+
+          } catch(e){
+            if (listContainerEl) listContainerEl.innerHTML = `<p class="muted" style="color:#ef4444">Error loading studies: ${e.message || e}</p>`;
+            // If token is invalid, api.js will throw an error. Redirect to login.
+            if (e.message.includes('Unauthorized') || e.message.includes('Forbidden')) {
+              localStorage.removeItem('access_token');
+              window.location.href = '/admin';
+            }
+          }
+        }
+
+        // --- Create Modal Logic ---
+        const modalMask = document.getElementById('modal-mask');
+        const openBtn = document.getElementById('open-create-btn');
+        const closeBtn = document.getElementById('create-close-btn');
+        const createForm = document.getElementById('create-study-form');
+
+        if (openBtn) openBtn.addEventListener('click', () => { modalMask.style.display = 'flex'; });
+        if (closeBtn) closeBtn.addEventListener('click', () => { modalMask.style.display = 'none'; });
+
+        if (createForm) createForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const msgEl = document.getElementById('create-msg');
+          const createBtn = document.getElementById('create-do-btn');
+          msgEl.textContent = 'Creating...';
+          createBtn.disabled = true;
+
+          try{
+            const payload = {
+              title: document.getElementById('f_title').value,
+              description: document.getElementById('f_desc').value,
+              capacity: parseInt(document.getElementById('f_capacity').value, 10),
+              reward_cents: parseInt(document.getElementById('f_reward_cents').value, 10),
+              ai_participation_percent: parseInt(document.getElementById('f_ai_percent').value, 10),
+              ai_reply_latency_seconds: parseInt(document.getElementById('f_ai_latency').value, 10),
+              estimated_completion_minutes: parseInt(document.getElementById('f_est_comp_mins').value, 10),
+              is_testing: document.getElementById('f_is_testing').checked,
+            };
+            // Optional: Prolific Filters (JSON) if field exists in DOM
+            const filtersEl = document.getElementById('f_prolific_filters');
+            if (filtersEl && 'value' in filtersEl) {
+              const filtersText = String((filtersEl && filtersEl['value'] !== undefined) ? filtersEl['value'] : '').trim();
+              if (filtersText) {
+                try {
+                  const parsed = JSON.parse(filtersText);
+                  if (typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Filters must be a JSON object');
+                  payload.prolific_filters = parsed;
+                } catch (err) {
+                  const emsg = (err && (err).message) ? err.message : String(err);
+                  msgEl.textContent = `Invalid filters JSON: ${emsg}`;
+                  msgEl.style.color = '#ef4444';
+                  createBtn.disabled = false;
+                  return;
+                }
+              }
+            }
+            const result = await api.post('/api/sessions', payload);
+            if (result && result.warning) {
+              msgEl.textContent = `Created locally, but Prolific draft failed: ${result.warning}`;
+              msgEl.style.color = '#b45309';
+            } else {
+              msgEl.textContent = 'Study created successfully!';
+              msgEl.style.color = '';
+            }
+            loadStudies();
+            setTimeout(() => { modalMask.style.display = 'none'; msgEl.textContent = ''; }, 800);
+          } catch(e) {
+            msgEl.textContent = `Error: ${e.message || String(e)}`;
+          } finally {
+            createBtn.disabled = false;
+          }
+        });
+
+        // --- Detail Modal Logic ---
+        const detailModalMask = document.getElementById('detail-modal-mask');
+        const detailContentEl = document.getElementById('detail-content');
+        const detailActionsEl = document.getElementById('detail-actions');
+        const detailMsgEl = document.getElementById('detail-msg');
+        const detailCloseBtn = document.getElementById('detail-close-btn');
+
+        if (detailCloseBtn) detailCloseBtn.addEventListener('click', () => { detailModalMask.style.display = 'none'; });
+
+        function showStudyDetails(study) {
+          const isProlificDraft = study.status === 'UNPUBLISHED' || (study.prolific_draft_id && study.status === 'draft');
+          const detailHtml = `
+            <div style="display:grid; grid-template-columns:1fr; gap: 12px;">
+              <label>Local ID: <input readonly value="${study.id || 'N/A'}" /></label>
+              <label>Prolific Draft ID: <input readonly value="${study.prolific_draft_id || 'N/A'}" /></label>
+              <label>Prolific Study ID: <input readonly value="${study.prolific_study_id || 'N/A'}" /></label>
+              <div class="grid-2">
+                <label>Status: <input readonly value="${study.status || 'DRAFT'}" /></label>
+                <label>Capacity: <input readonly value="${study.capacity || study.total_available_places || 'N/A'}" /></label>
+              </div>
+              <div class="grid-2">
+                <label>Reward: <input readonly value="${study.reward_cents ? study.reward_cents + ' cents' : 'N/A'}" /></label>
+                <label>AI Participation: <input readonly value="${study.ai_participation_percent !== undefined ? study.ai_participation_percent + '%' : 'N/A'}" /></label>
+              </div>
+            </div>
+          `;
+          detailContentEl.innerHTML = detailHtml;
+          detailActionsEl.innerHTML = ''; // Clear previous actions
+          detailMsgEl.textContent = '';
+
+          // If requires Prolific but no draft/study id, show a visible reminder
+          if (!study.prolific_draft_id && !study.prolific_study_id && (study.requires_prolific || study.status === 'draft')) {
+            detailMsgEl.textContent = 'Reminder: Not created on Prolific yet.';
+            detailMsgEl.style.color = '#b45309';
+          }
+
+          // Add a "Publish" button if the study is a Prolific draft
+          if (isProlificDraft) {
+            const publishBtn = document.createElement('button');
+            publishBtn.className = 'btn';
+            publishBtn.textContent = 'Publish on Prolific';
+            publishBtn.onclick = async () => {
+              const draftId = study.prolific_draft_id;
+              if (!draftId) {
+                detailMsgEl.textContent = 'Error: Draft ID not found.';
+                return;
+              }
+              publishBtn.disabled = true;
+              publishBtn.textContent = 'Publishing...';
+              detailMsgEl.textContent = '';
+
+              try {
+                await api.post(`/api/prolific-studies/${draftId}/publish`);
+                detailMsgEl.textContent = 'Study published successfully!';
+                loadStudies(); // Refresh the list
+                setTimeout(() => { detailModalMask.style.display = 'none'; }, 1000);
+              } catch (e) {
+                detailMsgEl.textContent = `Error: ${e.message || String(e)}`;
+              } finally {
+                publishBtn.disabled = false;
+                publishBtn.textContent = 'Publish on Prolific';
+              }
+            };
+            detailActionsEl.appendChild(publishBtn);
+          }
+
+          // Add a "Delete Local Study" button
+          if (study.id) {
+            const delBtn = document.createElement('button');
+            delBtn.className = 'btn ghost';
+            delBtn.style.marginLeft = '8px';
+            delBtn.textContent = 'Delete Local Study';
+            delBtn.onclick = async () => {
+              if (!confirm('Delete this local study? This action cannot be undone.')) return;
+              delBtn.disabled = true;
+              detailMsgEl.textContent = '';
+              try {
+                await api.request('DELETE', `/api/sessions/${study.id}`);
+                detailMsgEl.textContent = 'Local study deleted.';
+                loadStudies();
+                setTimeout(() => { detailModalMask.style.display = 'none'; }, 800);
+              } catch (e) {
+                detailMsgEl.textContent = `Error: ${e.message || String(e)}`;
+                detailMsgEl.style.color = '#ef4444';
+              } finally {
+                delBtn.disabled = false;
+              }
+            };
+            detailActionsEl.appendChild(delBtn);
+          }
+
+          detailModalMask.style.display = 'flex';
+        }
+
+
+        // --- User Info & Logout ---
+        async function loadUser() {
+          try {
+            const user = await api.get('/api/auth/me');
+            if (userEmailEl) userEmailEl.textContent = user.email || 'Admin';
+          } catch (e) {
+            if (userEmailEl) userEmailEl.textContent = 'Not logged in';
+          }
+        }
+
+        if (logoutBtn) logoutBtn.addEventListener('click', () => {
+          localStorage.removeItem('access_token');
+          window.location.href = '/admin';
+        });
+
+        // --- Initial Load ---
+        loadUser();
+        loadStudies();
+      })();
+    </script>
+  </body>
+</html>

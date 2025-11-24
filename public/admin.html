@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>管理员登录 - Chat Experiment Platform</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
+      <div class="panel">
+        <h1>管理员登录</h1>
+        <p><a href="/">返回首页</a></p>
+        <form id="login-form">
+          <label for="email">邮箱</label>
+          <input id="email" name="email" type="email" placeholder="admin@example.com" required />
+          <label for="password">密码</label>
+          <input id="password" name="password" type="password" placeholder="••••••••" required />
+          <button type="submit" class="btn primary" style="width:100%">登录</button>
+          <div id="msg" class="msg" style="margin-top:8px;color:#ef4444"></div>
+        </form>
+      </div>
+    </div>
+    <script src="/api.js"></script>
+    <script>
+      (function(){
+        const form = document.getElementById('login-form');
+        const msg = document.getElementById('msg');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = form.querySelector('button');
+          const email = document.getElementById('email').value || '';
+          const password = document.getElementById('password').value || '';
+          msg.textContent = '登录中...';
+          btn.disabled = true;
+          try {
+            const data = await api.post('/api/auth/login', { email, password });
+            if (!data.session || !data.session.access_token) {
+              throw new Error('Login successful, but no session token received.');
+            }
+            msg.style.color = '#16a34a';
+            msg.textContent = '登录成功，跳转中...';
+            localStorage.setItem('access_token', data.session.access_token);
+            window.location.href = '/admin/dashboard';
+          } catch (err) {
+            console.error('Login error', err);
+            msg.style.color = '#ef4444';
+            msg.textContent = (err && err.message) ? err.message : String(err);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

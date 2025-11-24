@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>数据库检查 - Chat Experiment Platform</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>数据库健康检查</h1>
+      <div>
+        <a class="btn ghost" href="/admin/dashboard">返回面板</a>
+      </div>
+    </header>
+    <main>
+      <section class="card">
+        <h2>环境与表状态</h2>
+        <div id="status">加载中...</div>
+      </section>
+    </main>
+    <script>
+      (async function(){
+        const el = document.getElementById('status');
+        try {
+          const res = await fetch('/api/health/db');
+          const data = await res.json();
+          const env = data.env || {};
+          const tables = data.tables || [];
+          const ok = data.ok;
+          const envRows = Object.entries(env).map(([k,v])=>`<tr><td>${k}</td><td>${v ? '<span class=ok>OK</span>' : '<span class=fail>Missing</span>'}</td></tr>`).join('');
+          const tableRows = tables.map(t=>`<tr><td>${t.name}</td><td>${t.ok ? '<span class=ok>OK</span>' : '<span class=fail>Fail</span>'}</td><td>${t.error || ''}</td></tr>`).join('');
+          el.innerHTML = `
+            <p>整体状态：${ok ? '<span class=ok>OK</span>' : '<span class=fail>FAIL</span>'}</p>
+            <h3>环境变量</h3>
+            <table><thead><tr><th>变量</th><th>状态</th></tr></thead><tbody>${envRows}</tbody></table>
+            <h3 style="margin-top:16px">关键数据表</h3>
+            <table><thead><tr><th>表名</th><th>状态</th><th>错误</th></tr></thead><tbody>${tableRows}</tbody></table>
+          `;
+        } catch (e) {
+          el.textContent = (e && e.message) ? e.message : String(e);
+        }
+      })();
+    </script>
+  </body>
+  </html>

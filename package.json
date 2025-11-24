@@ -1,0 +1,50 @@
+{
+  "name": "chat-experiment-platform",
+  "version": "1.0.0",
+  "description": "An interactive chat-based experimental platform for user interactions with chatbots and real users.",
+  "main": "src/app.ts",
+  "scripts": {
+    "start": "ts-node src/app.ts",
+    "dev": "ts-node-dev --respawn --pretty --transpile-only src/app.ts",
+    "build": "tsc",
+    "test": "jest",
+    "init:admin": "ts-node scripts/initAdmin.ts",
+    "db:apply": "ts-node scripts/applySchema.ts",
+     "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
+    "db:health": "ts-node scripts/dbHealth.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
+    "cors": "^2.8.5",
+    "dotenv": "^10.0.0",
+    "express": "^4.17.1",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.4.11",
+    "pg": "^8.12.0",
+    "yargs": "^17.7.2"
+  },
+  "devDependencies": {
+    "@types/jest": "^27.0.2",
+    "@types/node": "^16.11.7",
+    "@types/pg": "^8.15.5",
+    "@types/supertest": "^6.0.3",
+    "@types/yargs": "^17.0.32",
+    "cross-fetch": "^4.1.0",
+    "jest": "^27.0.6",
+    "supertest": "^7.1.4",
+    "ts-jest": "^27.1.5",
+    "ts-node": "^10.4.0",
+    "typescript": "^4.4.4",
+    "undici": "^7.16.0",
+    "web-streams-polyfill": "^4.2.0"
+  },
+  "keywords": [
+    "chat",
+    "experiment",
+    "platform",
+    "chatbot",
+    "interactive"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

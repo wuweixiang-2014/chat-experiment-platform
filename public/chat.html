@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>聊天 - Chat Experiment Platform</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <div>简单聊天</div>
+      <a class="btn ghost" href="/">返回首页</a>
+    </header>
+    <main>
+      <div class="muted" id="info"></div>
+      <div id="box" class="chat-box"></div>
+      <form id="f">
+        <input id="t" placeholder="输入消息..." style="flex:1" />
+        <button type="submit" class="btn primary">发送</button>
+      </form>
+    </main>
+    <script>
+      (function(){
+        const q = new URLSearchParams(location.search);
+        const sessionId = q.get('sessionId');
+        const userId = q.get('userId');
+        const info = document.getElementById('info');
+        const box = document.getElementById('box');
+        const form = document.getElementById('f');
+        const input = document.getElementById('t');
+
+        info.textContent = `session=${sessionId} user=${userId}`;
+
+        async function load() {
+          if (!sessionId) return;
+          const res = await fetch(`/api/chat/history/${encodeURIComponent(sessionId)}`);
+          const data = await res.json();
+          if (!res.ok) return;
+          const msgs = Array.isArray(data.messages) ? data.messages : [];
+          box.innerHTML='';
+          const frag = document.createDocumentFragment();
+          msgs.forEach(m => {
+            const row = document.createElement('div');
+            row.className = 'chat-row';
+            const me = m.sender_user_id === userId && m.sender_type === 'user';
+            const div = document.createElement('div');
+            div.className = `chat-msg ${me?'chat-me':'chat-other'}`;
+            div.textContent = `${m.sender_type === 'bot' ? '🤖' : ''} ${m.content}`;
+            row.style.justifyContent = me ? 'flex-end' : 'flex-start';
+            row.appendChild(div);
+            frag.appendChild(row);
+          });
+          box.appendChild(frag);
+          box.scrollTop = box.scrollHeight;
+        }
+
+        form.addEventListener('submit', async (e)=>{
+          e.preventDefault();
+          const message = input.value.trim();
+          if (!message) return;
+          input.value='';
+          try {
+            const res = await fetch('/api/chat/send', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ sessionId, message, userId }) });
+            await res.json().catch(()=>({}));
+          } catch {}
+          setTimeout(load, 150);
+          setTimeout(load, 800);
+        });
+
+        load();
+        setInterval(load, 3000);
+      })();
+    </script>
+  </body>
+  </html>

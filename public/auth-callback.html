@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登录回调 - Chat Experiment Platform</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module">
+      import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+      async function run() {
+        const ui = (msg, cls='') => {
+          const el = document.getElementById('msg');
+          el.className = cls; el.textContent = msg;
+        };
+        try {
+          // fetch public config
+          const cfgRes = await fetch('/api/public/supabase-config');
+          const cfg = await cfgRes.json();
+          const supabase = createClient(cfg.url, cfg.anonKey);
+
+          // parse hash params
+          const hash = (location.hash || '').replace(/^#/, '');
+          const params = Object.fromEntries(new URLSearchParams(hash).entries());
+
+          if (params.error) {
+            ui(`登录失败：${params.error_description || params.error}`, 'err');
+            return;
+          }
+
+          // 1) If code present (PKCE / OAuth), exchange for session
+          if (params.code) {
+            ui('正在交换登录凭证...', '');
+            const { data, error } = await supabase.auth.exchangeCodeForSession(params.code);
+            if (error) throw error;
+            ui('登录成功，正在跳转...', 'ok');
+            setTimeout(()=> location.replace('/'), 800);
+            return;
+          }
+
+          // 2) If access_token present (magic link), set session directly
+          if (params.access_token && params.refresh_token) {
+            ui('正在建立会话...', '');
+            const { error } = await supabase.auth.setSession({
+              access_token: params.access_token,
+              refresh_token: params.refresh_token,
+            });
+            if (error) throw error;
+            ui('登录成功，正在跳转...', 'ok');
+            setTimeout(()=> location.replace('/'), 800);
+            return;
+          }
+
+          // 3) If token_hash present (email confirm), verify OTP
+          if (params.token_hash && params.type) {
+            ui('正在验证邮箱...', '');
+            const { data, error } = await supabase.auth.verifyOtp({ type: params.type, token_hash: params.token_hash });
+            if (error) throw error;
+            ui('验证成功，正在跳转...', 'ok');
+            setTimeout(()=> location.replace('/'), 800);
+            return;
+          }
+
+          ui('未检测到可用的登录信息，可能链接已失效。', 'err');
+        } catch (e) {
+          ui(`登录回调出错：${e.message || e}`, 'err');
+        }
+      }
+      run();
+    </script>
+  </head>
+  <body>
+    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
+    <div class="panel">
+      <h1>登录处理中...</h1>
+      <p id="msg">请稍候</p>
+      <p><a href="/">返回首页</a></p>
+    </div>
+    </div>
+  </body>
+  </html>

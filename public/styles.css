@@ -1,0 +1,89 @@
+/* Light, modern, tech-leaning theme */
+:root {
+  --bg: #f7f9fc;           /* page background */
+  --surface: #ffffff;       /* cards/panels */
+  --surface-2: #f1f5f9;     /* subtle surfaces */
+  --border: #e5e7eb;        /* borders/dividers */
+  --text: #0f172a;          /* primary text */
+  --muted: #6b7280;         /* secondary text */
+  --accent: #6366f1;        /* indigo */
+  --accent-weak: #eef2ff;   /* indigo pale */
+  --success: #16a34a;
+  --danger: #ef4444;
+  --shadow: 0 10px 25px rgba(2,6,23,.08), 0 2px 8px rgba(2,6,23,.06);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+  color: var(--text);
+  background: radial-gradient(1200px 800px at 10% -10%, #e9eefb 0%, transparent 60%),
+              radial-gradient(1000px 700px at 110% -20%, #e6fbff 0%, transparent 60%),
+              var(--bg);
+}
+
+/* Layout */
+header {
+  padding: 18px 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  position: sticky; top: 0; z-index: 10;
+}
+header h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+header p { margin: 4px 0 0; color: var(--muted); }
+
+main { max-width: 1080px; margin: 32px auto; padding: 0 20px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+  backdrop-filter: saturate(120%) blur(2px);
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; }
+.tile { background: var(--surface-2); border: 1px solid var(--border); padding: 16px; border-radius: 12px; }
+.tile h3 { margin: 0 0 6px; font-size: 16px; }
+
+.actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
+  border: none; border-radius: 10px; padding: 10px 14px; font-weight: 600; transition: all .2s ease; }
+.btn.primary { background: var(--accent); color: white; box-shadow: 0 6px 16px rgba(99,102,241,.25); }
+.btn.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(99,102,241,.32); }
+.btn.ghost { color: var(--text); background: #fff; border: 1px solid var(--border); }
+.btn.ghost:hover { background: var(--accent-weak); border-color: #c7d2fe; }
+.btn.warn { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+/* Forms */
+label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; color: var(--text); outline: none; transition: border-color .2s ease, box-shadow .2s ease; }
+input:focus, textarea:focus, select:focus { border-color: #c7d2fe; box-shadow: 0 0 0 3px var(--accent-weak); }
+
+.panel { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
+
+/* Code and tables */
+code { background: var(--surface-2); border: 1px solid var(--border); padding: 2px 6px; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+.ok { color: var(--success); }
+.fail { color: var(--danger); }
+
+/* Chat */
+.chat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; height: 60vh; overflow-y: auto; padding: 14px; box-shadow: var(--shadow); }
+.chat-row { display: flex; margin: 8px 0; }
+.chat-msg { padding: 10px 12px; border-radius: 12px; max-width: 70%; line-height: 1.35; box-shadow: 0 1px 0 rgba(2,6,23,.05); }
+.chat-me { background: #eef2ff; border: 1px solid #c7d2fe; margin-left: auto; }
+.chat-other { background: #f8fafc; border: 1px solid var(--border); }
+
+/* Utility */
+.muted { color: var(--muted); }
+.space { height: 12px; }
+

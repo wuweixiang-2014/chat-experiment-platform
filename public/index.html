@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chat Experiment Platform</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Chat Experiment Platform</h1>
+        <p>欢迎来到实验平台。报名与参与请通过 Prolific 门户。</p>
+      </div>
+      <a class="muted" href="/admin" style="opacity:.35;text-decoration:none;font-size:13px;">管理员入口</a>
+    </header>
+    <main>
+      <section class="card">
+        <h2>关于实验</h2>
+        <p>
+          这是一个基于聊天的实验，旨在探索参与者如何通过对话协作完成任务。
+          你可能会被匹配到另一位参与者或一个 AI 助手，通过文本交流讨论问题，并在结束时共同提交答案。
+          This is a chat-based experiment where you collaborate via dialogue to complete a task.
+        </p>
+      </section>
+
+      <section class="card" style="text-align:center;">
+        <h2>参与方式</h2>
+        <p class="muted">报名仅通过 Prolific 平台进行。点击下方按钮跳转。</p>
+        <div class="actions" style="justify-content:center;">
+          <a id="go-enroll" class="btn primary" href="#">前往 Prolific 报名</a>
+        </div>
+        <p id="note" class="muted" style="margin-top:12px;"></p>
+      </section>
+    </main>
+    <script>
+      (function(){
+        const btn = document.getElementById('go-enroll');
+        const note = document.getElementById('note');
+        btn.addEventListener('click', async (e)=>{
+          e.preventDefault();
+          btn.textContent = '获取链接...';
+          try {
+            const res = await fetch('/api/public/enroll');
+            const data = await res.json().catch(()=>({}));
+            if (!res.ok) throw new Error(data.message || '无法获取链接');
+            if (data.url) { window.location.href = data.url; return; }
+            const list = Array.isArray(data.studies) ? data.studies : [];
+            const first = list.find(s => s.link) || list[0];
+            if (first && first.link) { window.location.href = first.link; return; }
+            btn.textContent = '前往 Prolific 报名';
+            note.textContent = '当前暂无可直接跳转的报名链接，请在 Prolific 查看可报名的研究或稍后再试。';
+          } catch (err){
+            btn.textContent = '前往 Prolific 报名';
+            note.textContent = (err && err.message) ? err.message : String(err);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
