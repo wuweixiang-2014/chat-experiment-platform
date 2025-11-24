@@ -95,7 +95,8 @@ export class SessionService {
           external_study_url: externalUrl || undefined,
           device_compatibility: ['desktop'],
           prolific_id_option: 'url_parameters',
-          completion_codes: completionCodesArray,
+          completion_option: 'code',
+          completion_code: sessionData.prolific_completion_code,
           filters: sessionData.prolific_filters && typeof sessionData.prolific_filters === 'object' ? sessionData.prolific_filters : undefined,
         };
         // Do not send workspace_id unless required by your Prolific account settings
