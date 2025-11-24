@@ -5,12 +5,11 @@
   "main": "src/app.ts",
   "scripts": {
     "start": "ts-node src/app.ts",
-    "dev": "ts-node-dev --respawn --pretty --transpile-only src/app.ts",
+    "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
     "build": "tsc",
     "test": "jest",
     "init:admin": "ts-node scripts/initAdmin.ts",
     "db:apply": "ts-node scripts/applySchema.ts",
-     "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
     "db:health": "ts-node scripts/dbHealth.ts"
   },
   "dependencies": {
@@ -24,6 +23,9 @@
     "yargs": "^17.7.2"
   },
   "devDependencies": {
+    "@types/body-parser": "^1.19.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
     "@types/jest": "^27.0.2",
     "@types/node": "^16.11.7",
     "@types/pg": "^8.15.5",
